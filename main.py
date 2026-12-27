@@ -49,7 +49,7 @@ def _header_and_banner() -> str:
         </table>
       </div>
       <div style="background:#fff3cd;color:#5c4400;padding:8px 24px;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #e6d08a;">
-        YOUR FUNDS ARE READY
+        TRAINING SIMULATION ONLY &mdash; NO REAL FUNDS OR INTERAC DEPOSIT
       </div>
     """
 

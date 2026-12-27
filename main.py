@@ -47,7 +47,6 @@ async def simulate_transfer(data: TransferRequest):
     html_body = f"""
     <div style="background:#ececec;padding:24px;font-family:Arial,Helvetica,sans-serif;">
       <div style="max-width:600px;margin:0 auto;background:#e6e6e6;border:1px solid #d4d4d4;">
-        <!-- Top dark bar -->
         <div style="background:#0b0b0b;padding:16px 24px;color:#ffffff;">
           <table width="100%" cellpadding="0" cellspacing="0" border="0">
             <tr>
@@ -63,12 +62,10 @@ async def simulate_transfer(data: TransferRequest):
           </table>
         </div>
 
-        <!-- Simulation banner -->
         <div style="background:#fff3cd;color:#5c4400;padding:8px 24px;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #e6d08a;">
           TRAINING SIMULATION ONLY — NO REAL FUNDS OR INTERAC DEPOSIT
         </div>
 
-        <!-- Hero section -->
         <div style="padding:28px 36px 18px 36px;color:#111827;">
           <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Hi {greeting_name},</div>
           <div style="font-size:32px;font-weight:800;line-height:1.15;margin-bottom:10px;">Your funds await!</div>
@@ -78,7 +75,6 @@ async def simulate_transfer(data: TransferRequest):
           </div>
         </div>
 
-        <!-- Action card -->
         <div style="padding:0 36px 32px 36px;">
           <div style="background:#ffffff;border-radius:6px;padding:24px;box-shadow:0 2px 6px rgba(0,0,0,0.08);">
             <div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:16px;">

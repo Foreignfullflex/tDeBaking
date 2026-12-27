@@ -1,334 +1,165 @@
-// @ts-nocheck
-"use client";
-import { useEffect, useMemo, useState } from "react";
-import { TDHeader } from "../../../../components/TDHeader";
-import { ArrowLeft, CheckCircle } from "lucide-react";
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, EmailStr
+import resend
 
-const EMAIL_API_URL = process.env.NEXT_PUBLIC_API_URL
-  ? `${process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "")}/api/simulate-transfer`
-  : "https://tdebaking.onrender.com/api/simulate-transfer";
+app = FastAPI()
 
-export default function ReviewPage() {
-  const [recipient, setRecipient] = useState(null);
-  const [transfer, setTransfer] = useState(null);
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-  const [recipientEmailInput, setRecipientEmailInput] = useState("");
-  const [hasAutodeposit, setHasAutodeposit] = useState(false);
-  const [bankName, setBankName] = useState("Tangerine Bank (Simulation)");
-  const [accountLast4, setAccountLast4] = useState("5506");
-  const [securityQuestion, setSecurityQuestion] = useState("");
-  const [securityAnswer, setSecurityAnswer] = useState("");
-  const [error, setError] = useState(null);
-  const [isSending, setIsSending] = useState(false);
+resend.api_key = os.environ.get("RESEND_API_KEY", "")
+FROM_EMAIL = os.environ.get("RESEND_FROM", "Banking Simulation <onboarding@resend.dev>")
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
 
-  useEffect(() => {
-    try {
-      const recipientData = sessionStorage.getItem("recipient");
-      const transferData = sessionStorage.getItem("transfer");
 
-      if (!recipientData) {
-        window.location.href = "/dashboard/e-transfer/recipient";
-        return;
-      }
-      if (!transferData) {
-        window.location.href = "/dashboard/e-transfer/amount";
-        return;
-      }
+class TransferRequest(BaseModel):
+    sender_name: str
+    recipient_email: EmailStr
+    amount: float
+    memo: str = "Practice Interac e-Transfer"
+    recipient_name: str | None = None
+    autodeposit: bool = False
+    bank_name: str = "Tangerine Bank (Simulation)"
+    account_last4: str = "5506"
 
-      const parsedRecipient = JSON.parse(recipientData);
-      setRecipient(parsedRecipient);
-      setTransfer(JSON.parse(transferData));
 
-      const contactVal = String(
-        parsedRecipient?.contact || parsedRecipient?.email || ""
-      ).trim();
-      if (contactVal.includes("@")) {
-        setRecipientEmailInput(contactVal);
-      }
+@app.get("/")
+def health_check():
+    return {"status": "ok", "message": "Banking Simulation Email Server is running!"}
 
-      const auto = sessionStorage.getItem("autodeposit");
-      if (auto === "true") setHasAutodeposit(true);
 
-      const q = sessionStorage.getItem("securityQuestion");
-      const a = sessionStorage.getItem("securityAnswer");
-      if (q) setSecurityQuestion(q);
-      if (a) setSecurityAnswer(a);
-    } catch (e) {
-      console.error(e);
-    }
-  }, []);
+@app.post("/api/simulate-transfer")
+async def simulate_transfer(data: TransferRequest):
+    if not resend.api_key:
+        raise HTTPException(status_code=500, detail="RESEND_API_KEY is not configured.")
 
-  const hasEmailInContact = useMemo(() => {
-    return String(recipient?.contact || recipient?.email || "").includes("@");
-  }, [recipient]);
+    now_utc = datetime.now(timezone.utc)
+    date_str = now_utc.strftime("%b %d, %Y")
+    expiry_date = (now_utc + timedelta(days=14)).strftime("%b %d, %Y")
+    greeting_name = (data.recipient_name or data.recipient_email.split("@")[0]).strip()
+    claim_url = f"{FRONTEND_URL.rstrip('/')}/dashboard/e-transfer/confirm"
+    ref_code = f"SIM{secrets.token_hex(3).upper()}"
 
-  const canConfirm = useMemo(() => {
-    if (hasAutodeposit) return true;
-    return (
-      securityQuestion.trim().length > 3 && securityAnswer.trim().length > 0
-    );
-  }, [hasAutodeposit, securityQuestion, securityAnswer]);
-
-  const handleConfirm = async () => {
-    if (isSending) return;
-
-    if (!canConfirm) {
-      setError("Please enter a security question and answer (or enable Autodeposit).");
-      return;
-    }
-
-    const rawContact = String(
-      recipient?.contact || recipient?.email || ""
-    ).trim();
-    const recipientEmail = rawContact.includes("@")
-      ? rawContact
-      : recipientEmailInput.trim();
-
-    if (!recipientEmail || !recipientEmail.includes("@")) {
-      setError(
-        "Enter a valid recipient email address below to send the simulation email."
-      );
-      return;
-    }
-
-    setIsSending(true);
-    setError(null);
-
-    try {
-      const res = await fetch(EMAIL_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sender_name: transfer?.sender_name || "Banking Simulation User",
-          recipient_email: recipientEmail,
-          recipient_name: recipient?.name || undefined,
-          amount: Number(transfer?.amount || 0),
-          memo: transfer?.message || "Practice Interac e-Transfer",
-          autodeposit: hasAutodeposit,
-          bank_name: bankName.trim() || "Tangerine Bank (Simulation)",
-          account_last4: (accountLast4.trim() || "5506").slice(-4),
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(errText || `Email server error (${res.status})`);
-      }
-
-      const result = await res.json();
-      sessionStorage.setItem("autodeposit", String(hasAutodeposit));
-      sessionStorage.setItem("securityQuestion", securityQuestion.trim());
-      sessionStorage.setItem("securityAnswer", securityAnswer);
-      if (result?.email_id) {
-        sessionStorage.setItem("lastEmailId", result.email_id);
-      }
-
-      window.location.href = "/dashboard/e-transfer/confirm";
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to send transfer email. Please try again."
-      );
-      setIsSending(false);
-    }
-  };
-
-  const recipientDisplay = recipient?.name
-    ? `${recipient.name} (${recipient.contact})`
-    : recipient?.contact;
-
-  const messageDisplay = transfer?.message ? transfer.message : null;
-
-  return (
-    <div className="min-h-screen bg-[#F5F5F5]">
-      <TDHeader />
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        <button
-          onClick={() =>
-            (window.location.href = "/dashboard/e-transfer/amount")
-          }
-          disabled={isSending}
-          className="flex items-center gap-2 text-[#007A33] hover:text-[#006028] mb-6 text-lg font-medium disabled:opacity-50"
-        >
-          <ArrowLeft size={24} />
-          Back
-        </button>
-
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Review</h1>
-          <p className="text-xl text-gray-600">Confirm the details below.</p>
-        </div>
-
-        {error ? (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-800 rounded-lg p-3">
-            {error}
-          </div>
-        ) : null}
-
-        <div className="bg-white rounded-xl shadow-md p-6 mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Transfer details
-          </h2>
-          <div className="space-y-3 text-lg">
-            <div className="flex justify-between py-2 border-b border-gray-200">
-              <span className="text-gray-600">To</span>
-              <span className="font-semibold text-gray-900">
-                {recipientDisplay || ""}
-              </span>
+    if data.autodeposit:
+        subject = (
+            f"Interac e-Transfer [SIMULATION]: You've received ${data.amount:.2f} "
+            f"from {data.sender_name} and it has been automatically deposited."
+        )
+        html_body = f"""
+        <div style="background:#ececec;padding:24px;font-family:Arial,Helvetica,sans-serif;">
+          <div style="max-width:600px;margin:0 auto;background:#e6e6e6;border:1px solid #d4d4d4;">
+            <div style="background:#0b0b0b;padding:16px 24px;color:#ffffff;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <span style="display:inline-block;background:#f4b400;color:#0b0b0b;font-weight:800;padding:8px 12px;border-radius:4px;font-size:16px;">
+                      Interac
+                    </span>
+                  </td>
+                  <td align="right" valign="middle" style="font-size:13px;color:#e5e5e5;">
+                    SIMULATION &nbsp;|&nbsp; FR
+                  </td>
+                </tr>
+              </table>
             </div>
-            <div className="flex justify-between py-2 border-b border-gray-200">
-              <span className="text-gray-600">Amount</span>
-              <span className="font-semibold text-[#007A33] text-2xl">
-                ${transfer?.amount || "0.00"}
-              </span>
+            <div style="background:#fff3cd;color:#5c4400;padding:8px 24px;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #e6d08a;">
+              TRAINING SIMULATION ONLY — NO REAL FUNDS OR INTERAC DEPOSIT
             </div>
-            {messageDisplay ? (
-              <div className="flex justify-between py-2">
-                <span className="text-gray-600">Message</span>
-                <span className="font-semibold text-gray-900">
-                  {messageDisplay}
-                </span>
+            <div style="padding:28px 36px 20px 36px;color:#111827;">
+              <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Hi {greeting_name},</div>
+              <div style="font-size:34px;font-weight:800;line-height:1.15;margin-bottom:10px;">Funds Deposited!</div>
+              <div style="font-size:34px;font-weight:800;color:#111827;margin-bottom:8px;">${data.amount:.2f}</div>
+              <div style="font-size:14px;color:#374151;margin-bottom:20px;">
+                Your funds have been automatically deposited into your account at <strong>{data.bank_name}</strong>.
               </div>
-            ) : null}
+              <div style="background:#ffffff;border-radius:6px;padding:16px 18px;border:1px solid #d1d5db;margin-bottom:20px;">
+                <div style="font-weight:700;color:#111827;">{data.bank_name}</div>
+                <div style="font-size:13px;color:#4b5563;">Account ending in {data.account_last4}</div>
+              </div>
+              <div style="background:#ffffff;border-radius:6px;padding:20px;box-shadow:0 2px 6px rgba(0,0,0,0.08);">
+                <div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:12px;">Transfer Details</div>
+                <table width="100%" cellpadding="4" cellspacing="0" style="font-size:14px;color:#111827;">
+                  <tr>
+                    <td><strong>Date:</strong><br/>{date_str}</td>
+                    <td><strong>Reference Number:</strong><br/>{ref_code}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding-top:10px;"><strong>Sent From:</strong><br/>{data.sender_name}</td>
+                    <td style="padding-top:10px;"><strong>Amount:</strong><br/>${data.amount:.2f} (CAD)</td>
+                  </tr>
+                </table>
+                <div style="margin-top:12px;font-size:12px;color:#4b5563;">Memo: {data.memo}</div>
+              </div>
+            </div>
           </div>
         </div>
-
-        {!hasEmailInContact ? (
-          <div className="bg-white rounded-xl shadow-md p-6 mb-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-              Recipient Email
-            </h2>
-            <p className="text-gray-600 mb-4">
-              The selected contact has no email address. Enter where to send the
-              simulation email.
-            </p>
-            <input
-              type="email"
-              value={recipientEmailInput}
-              onChange={(e) => {
-                setRecipientEmailInput(e.target.value);
-                setError(null);
-              }}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#007A33] focus:border-transparent"
-              placeholder="name@example.com"
-            />
-          </div>
-        ) : null}
-
-        <div className="bg-white rounded-xl shadow-md p-6 mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Security question
-          </h2>
-
-          <label className="flex items-start gap-3 bg-[#E8F5E9] border border-[#007A33]/30 rounded-lg p-4 mb-5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={hasAutodeposit}
-              onChange={(e) => {
-                setHasAutodeposit(e.target.checked);
-                setError(null);
-              }}
-              className="mt-1 w-5 h-5 accent-[#007A33]"
-            />
-            <div>
-              <span className="font-bold text-[#0B3D1E] block">
-                Recipient has Autodeposit (Direct Deposit) enabled
-              </span>
-              <span className="text-sm text-[#0B3D1E]/80">
-                No security question required. Sends the &ldquo;Funds
-                Deposited!&rdquo; email simulation.
-              </span>
+        """
+    else:
+        subject = f"Interac e-Transfer [SIMULATION]: {data.sender_name} sent you ${data.amount:.2f}. Claim your deposit!"
+        html_body = f"""
+        <div style="background:#ececec;padding:24px;font-family:Arial,Helvetica,sans-serif;">
+          <div style="max-width:600px;margin:0 auto;background:#e6e6e6;border:1px solid #d4d4d4;">
+            <div style="background:#0b0b0b;padding:16px 24px;color:#ffffff;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <span style="display:inline-block;background:#f4b400;color:#0b0b0b;font-weight:800;padding:8px 12px;border-radius:4px;font-size:16px;">
+                      Interac
+                    </span>
+                  </td>
+                  <td align="right" valign="middle" style="font-size:13px;color:#e5e5e5;">
+                    SIMULATION &nbsp;|&nbsp; FR
+                  </td>
+                </tr>
+              </table>
             </div>
-          </label>
-
-          {hasAutodeposit ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Simulation Bank Name
-                </label>
-                <input
-                  type="text"
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#007A33] focus:border-transparent"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Account Ending In (4 digits)
-                </label>
-                <input
-                  type="text"
-                  maxLength={4}
-                  value={accountLast4}
-                  onChange={(e) => setAccountLast4(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#007A33] focus:border-transparent"
-                />
-              </div>
+            <div style="background:#fff3cd;color:#5c4400;padding:8px 24px;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #e6d08a;">
+              TRAINING SIMULATION ONLY — NO REAL FUNDS OR INTERAC DEPOSIT
             </div>
-          ) : (
-            <>
-              <p className="text-gray-600 mb-4">Enter a question and answer.</p>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Question
-                  </label>
-                  <input
-                    type="text"
-                    value={securityQuestion}
-                    onChange={(e) => {
-                      setSecurityQuestion(e.target.value);
-                      setError(null);
-                    }}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#007A33] focus:border-transparent"
-                    placeholder="e.g., What is our dog's name?"
-                  />
+            <div style="padding:28px 36px 18px 36px;color:#111827;">
+              <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Hi {greeting_name},</div>
+              <div style="font-size:32px;font-weight:800;line-height:1.15;margin-bottom:10px;">Your funds await!</div>
+              <div style="font-size:34px;font-weight:800;color:#111827;margin-bottom:6px;">${data.amount:.2f}</div>
+              <div style="font-size:13px;color:#374151;"> From: <strong>{data.sender_name}</strong> &middot; Memo: {data.memo} </div>
+            </div>
+            <div style="padding:0 36px 32px 36px;">
+              <div style="background:#ffffff;border-radius:6px;padding:24px;box-shadow:0 2px 6px rgba(0,0,0,0.08);">
+                <div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:16px;">
+                  Select your simulation institution to deposit funds.
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Answer
-                  </label>
-                  <input
-                    type="password"
-                    value={securityAnswer}
-                    onChange={(e) => {
-                      setSecurityAnswer(e.target.value);
-                      setError(null);
-                    }}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#007A33] focus:border-transparent"
-                    placeholder="Answer"
-                  />
+                <a href="{claim_url}" style="display:block;text-decoration:none;border:1px solid #d1d5db;border-radius:6px;padding:14px 16px;color:#111827;font-weight:700;font-size:16px;margin-bottom:14px;">
+                  <span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#007A33;color:#fff;font-size:12px;margin-right:10px;">TD</span> TD EasyWeb (Simulation) &nbsp;&rsaquo;
+                </a>
+                <div style="text-align:center;font-size:12px;color:#6b7280;margin:10px 0;">OR</div>
+                <a href="{claim_url}" style="display:block;text-decoration:none;background:#f4b400;border-radius:6px;padding:15px 18px;color:#111827;font-weight:700;font-size:16px;">
+                  Select a different Institution &nbsp;&rsaquo;
+                </a>
+                <div style="text-align:center;font-size:13px;font-style:italic;color:#4b5563;margin-top:18px;">
+                  Expiry: {expiry_date}
                 </div>
               </div>
-            </>
-          )}
+            </div>
+          </div>
         </div>
+        """
 
-        <div className="flex gap-4">
-          <button
-            onClick={() =>
-              (window.location.href = "/dashboard/e-transfer/amount")
-            }
-            disabled={isSending}
-            className="flex-1 bg-gray-200 text-gray-800 py-4 px-6 rounded-lg text-xl font-bold hover:bg-gray-300 transition-colors disabled:opacity-50"
-          >
-            Back
-          </button>
-          <button
-            onClick={handleConfirm}
-            disabled={isSending}
-            className="flex-1 bg-[#007A33] text-white py-4 px-6 rounded-lg text-xl font-bold hover:bg-[#006028] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            <CheckCircle size={24} />
-            {isSending ? "Sending..." : "Confirm"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+    try:
+        response = resend.Emails.send({
+            "from": FROM_EMAIL,
+            "to": [data.recipient_email],
+            "subject": subject,
+            "html": html_body,
+        })
+        email_id = response.get("id") if isinstance(response, dict) else getattr(response, "id", None)
+        return {"success": True, "email_id": email_id, "autodeposit": data.autodeposit}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

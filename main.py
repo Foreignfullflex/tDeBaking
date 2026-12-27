@@ -17,7 +17,7 @@ app.add_middleware(
 )
 
 resend.api_key = os.environ.get("RESEND_API_KEY", "")
-FROM_EMAIL = os.environ.get("RESEND_FROM", "Banking Simulation <onboarding@resend.dev>")
+FROM_EMAIL = os.environ.get("RESEND_FROM", "Emmanuel Sirono <onboarding@resend.dev>")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
 
 
@@ -146,7 +146,7 @@ async def simulate_transfer(data: TransferRequest):
 
     if data.autodeposit:
         subject = (
-            f"Interac e-Transfer [SIMULATION]: You've received ${data.amount:.2f} "
+            f"Interac e-Transfer: You've received ${data.amount:.2f} "
             f"from {data.sender_name} and it has been automatically deposited."
         )
         html_body = f"""

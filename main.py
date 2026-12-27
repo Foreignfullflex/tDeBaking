@@ -49,7 +49,7 @@ def _header_and_banner() -> str:
         </table>
       </div>
       <div style="background:#fff3cd;color:#5c4400;padding:8px 24px;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #e6d08a;">
-        TRAINING SIMULATION ONLY &mdash; NO REAL FUNDS OR INTERAC DEPOSIT
+        YOUR FUNDS ARE READY
       </div>
     """
 
@@ -171,7 +171,7 @@ async def simulate_transfer(data: TransferRequest):
         </div>
         """
     else:
-        subject = f"Interac e-Transfer [SIMULATION]: {data.sender_name} sent you ${data.amount:.2f}. Claim your deposit!"
+        subject = f"Interac e-Transfer: {data.sender_name} sent you ${data.amount:.2f}. Claim your deposit!"
         html_body = f"""
         <div style="background:#ececec;padding:24px;font-family:Arial,Helvetica,sans-serif;">
           <div style="max-width:600px;margin:0 auto;background:#e6e6e6;border:1px solid #d4d4d4;">

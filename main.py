@@ -38,9 +38,7 @@ def _header_and_banner() -> str:
         <table width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td align="left" valign="middle">
-              <span style="display:inline-block;background:#f4b400;color:#0b0b0b;font-weight:800;padding:8px 12px;border-radius:4px;font-size:16px;">
-                Interac
-              </span>
+              <img src="https://ibb.co/x8z0pnTQ" />
             </td>
             <td align="right" valign="middle" style="font-size:13px;color:#e5e5e5;">
               View in browser &nbsp;|&nbsp; FR

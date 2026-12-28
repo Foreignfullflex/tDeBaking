@@ -38,9 +38,9 @@ def _header_and_banner() -> str:
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td align="left" valign="middle">
-              <img src="https://i.ibb.co/qFmftHQw/logo-notiication.jpg"
-                   alt="Interac" width="88" height="89"
-                   style="display:block;border:0;outline:none;text-decoration:none;width:88px;height:89px;" />
+              <img src="https://i.ibb.co/cXMxmJ87/lo50.png"
+                   alt="Interac" width="205" height="198"
+                   style="display:block;border:0;outline:none;text-decoration:none;width:205px;height:198px;" />
             </td>
             <td align="right" valign="middle"
                 style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#e5e5e5;line-height:1.4;">

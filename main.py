@@ -34,16 +34,16 @@ class TransferRequest(BaseModel):
 
 def _header_and_banner() -> str:
     return """
-      <div style="background:#0b0b0b;padding:16px 24px;">
+      <div style="background:#0b0b0b;padding:3px 24px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td align="left" valign="middle">
               <img src="https://i.ibb.co/cXMxmJ87/lo50.png"
-                   alt="Interac" width="205" height="198"
-                   style="display:block;border:0;outline:none;text-decoration:none;width:205px;height:198px;" />
+                   alt="Interac" width="48" height="46"
+                   style="display:block;border:0;outline:none;text-decoration:none;width:48px;height:46px;" />
             </td>
             <td align="right" valign="middle"
-                style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#e5e5e5;line-height:1.4;">
+                style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#e5e5e5;line-height:1.4;">
               <a href="{{browser_url}}" style="color:#e5e5e5;text-decoration:underline;">View in browser</a>
               &nbsp;|&nbsp;
               <a href="{{fr_url}}" style="color:#e5e5e5;text-decoration:underline;">FR</a>
@@ -189,7 +189,7 @@ async def simulate_transfer(data: TransferRequest):
                   Select your financial institution to deposit funds.
                 </div>
                 <a href="{claim_url}" style="display:block;text-decoration:none;border:1px solid #d1d5db;border-radius:6px;padding:14px 16px;color:#111827;font-weight:700;font-size:16px;margin-bottom:14px;">
-                  <span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#007A33;color:#fff;font-size:12px;margin-right:10px;">TD</span> TD EasyWeb (Simulation) &nbsp;&rsaquo;
+                  <span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#007A33;color:#fff;font-size:12px;margin-right:10px;">TD</span> TD EasyWeb &nbsp;&rsaquo;
                 </a>
                 <div style="text-align:center;font-size:12px;color:#6b7280;margin:10px 0;">OR</div>
                 <a href="{claim_url}" style="display:block;text-decoration:none;background:#f4b400;border-radius:6px;padding:15px 18px;color:#111827;font-weight:700;font-size:16px;">

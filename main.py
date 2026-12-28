@@ -25,10 +25,10 @@ class TransferRequest(BaseModel):
     sender_name: str
     recipient_email: EmailStr
     amount: float
-    memo: str = "Practice Interac e-Transfer"
+    memo: str = "Interac e-Transfer"
     recipient_name: str | None = None
     autodeposit: bool = False
-    bank_name: str = "Tangerine Bank (Simulation)"
+    bank_name: str = "Tangerine Bank"
     account_last4: str = "5506"
 
 
@@ -49,7 +49,6 @@ def _header_and_banner() -> str:
         </table>
       </div>
       <div style="background:#fff3cd;color:#5c4400;padding:8px 24px;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #e6d08a;">
-        TRAINING SIMULATION ONLY &mdash; NO REAL FUNDS OR INTERAC DEPOSIT
       </div>
     """
 

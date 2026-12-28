@@ -34,22 +34,27 @@ class TransferRequest(BaseModel):
 
 def _header_and_banner() -> str:
     return """
-      <div style="background:#0b0b0b;padding:16px 24px;color:#ffffff;">
-        <table width="100%" cellpadding="0" cellspacing="0" border="0">
+      <div style="background:#0b0b0b;padding:16px 24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td align="left" valign="middle">
-              <img src="https://ibb.co/x8z0pnTQ" />
+              <img src="https://i.ibb.co/qFmftHQw/logo-notiication.jpg"
+                   alt="Interac" width="88" height="89"
+                   style="display:block;border:0;outline:none;text-decoration:none;width:88px;height:89px;" />
             </td>
-            <td align="right" valign="middle" style="font-size:13px;color:#e5e5e5;">
-              View in browser &nbsp;|&nbsp; FR
+            <td align="right" valign="middle"
+                style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#e5e5e5;line-height:1.4;">
+              <a href="{{browser_url}}" style="color:#e5e5e5;text-decoration:underline;">View in browser</a>
+              &nbsp;|&nbsp;
+              <a href="{{fr_url}}" style="color:#e5e5e5;text-decoration:underline;">FR</a>
             </td>
           </tr>
         </table>
       </div>
       <div style="background:#fff3cd;color:#5c4400;padding:8px 24px;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #e6d08a;">
+        &nbsp;
       </div>
     """
-
 
 def _details_card(date_str: str, ref_code: str, sender_name: str, amount: float, memo: str) -> str:
     return f"""
